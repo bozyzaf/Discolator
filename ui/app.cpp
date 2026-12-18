@@ -43,6 +43,7 @@ namespace
         bool                autostart = false;   // "start with Windows" (stored in the registry, not in config)
         char                customName[128] = {};
         char                customExe[128] = {};
+        bool                customExeHasFolder = false;
         bool                customManifest = false;
         char                customAppId[16] = {};
         char                customManifestText[1024] = {};
@@ -406,6 +407,8 @@ namespace
                 ImGui::SetNextItemWidth(-FLT_MIN);
                 ImGui::InputTextWithHint("##customExe", "Exe path (e.g. Marathon.exe or x64\\Marathon.exe)", g.customExe, sizeof(g.customExe));
 
+                ImGui::Checkbox("Exe path includes the game folder", &g.customExeHasFolder);
+
                 ImGui::Checkbox("Create Steam manifest (needed by some quests)", &g.customManifest);
                 if (g.customManifest)
                 {
@@ -415,6 +418,8 @@ namespace
                     {
                         Game tmp;
                         tmp.name = g.customName;
+                        tmp.executables.push_back(g.customExe);
+                        tmp.exeHasFolder = g.customExeHasFolder;
                         tmp.steamAppId = g.customAppId;
                         std::snprintf(g.customManifestText, sizeof(g.customManifestText), "%s", tmp.DefaultManifest().c_str());
                     }
@@ -428,12 +433,15 @@ namespace
                 {
                     std::string error;
                     if (SaveCustomGame(paths::CustomGamesFile(), g.customName, g.customExe,
-                        g.customManifest ? g.customAppId : "", g.customManifest ? g.customManifestText : "", error))
+                        g.customManifest ? g.customAppId : "",
+                        g.customManifest ? g.customManifestText : "",
+                        g.customExeHasFolder, error))
                     {
                         ReloadGames();
                         g.sim.SetStatus(std::string("Added ") + g.customName + ".", false);
                         g.customName[0] = '\0';
                         g.customExe[0] = '\0';
+                        g.customExeHasFolder = false;
                         g.customAppId[0] = '\0';
                         g.customManifestText[0] = '\0';
                         g.customManifest = false;
